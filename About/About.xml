@@ -21,8 +21,8 @@
 		- Per-slot early replacement: a substantially better available item can replace current apparel before it reaches the durability threshold.
 		- Per-slot option to allow or forbid Wardrobe Attendant workers from removing locked apparel.
 		- Apparel is scored using quality, condition and actual armor ratings. Market value is not used.
-		- Protection scoring always includes condition and uses normalized cold and heat insulation, toxicity resistance and vacuum resistance. Vacuum protection receives the strongest weight, followed by toxicity protection.
-		- Configure protection priorities for Full outfit and Exact item rules: cold protection, heat protection, armor, toxicity protection and vacuum protection. When protection priorities are enabled, only the selected protection weights are used.
+		- Protection scoring always includes condition. Armor penetration, blunt armor and heat armor use a weight of 100. Cold and heat insulation use normalized values. Toxicity and vacuum resistance use equipped stat offsets, with vacuum receiving the strongest weight, followed by toxicity.
+		- Configure protection priorities for Full outfit and Exact item rules: armor penetration, blunt armor, heat armor, cold insulation, heat insulation, toxic environment resistance and vacuum resistance. When protection priorities are enabled, only the selected protection weights are used. Blunt armor and heat armor priorities are disabled by default.
 		- Vanilla self-equipping is prevented from re-equipping apparel that Wardrobe Attendant recently displaced through early replacement.
 		- Vanilla self-equipping is prevented from selecting below-threshold apparel when a suitable replacement is available.
 		- Self-service uses a dedicated self-wear path and respects the same outfit policy, protection, durability, corpse and locked-apparel rules.
