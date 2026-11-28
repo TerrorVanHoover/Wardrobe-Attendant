@@ -51,11 +51,21 @@
 	<WardrobeAttendant.WorkType.Description>Поддерживать гардеробы.</WardrobeAttendant.WorkType.Description>
 
 	<WardrobeAttendant.Slot.UseProtectionPriorities>Настроить приоритет защиты</WardrobeAttendant.Slot.UseProtectionPriorities>
-	<WardrobeAttendant.Slot.PrioritizeCold>Защита от холода</WardrobeAttendant.Slot.PrioritizeCold>
-	<WardrobeAttendant.Slot.PrioritizeHeat>Защита от тепла</WardrobeAttendant.Slot.PrioritizeHeat>
-	<WardrobeAttendant.Slot.PrioritizeArmor>Броня</WardrobeAttendant.Slot.PrioritizeArmor>
-	<WardrobeAttendant.Slot.PrioritizeToxicity>Защита от токсичности</WardrobeAttendant.Slot.PrioritizeToxicity>
-	<WardrobeAttendant.Slot.PrioritizeVacuum>Защита от вакуума</WardrobeAttendant.Slot.PrioritizeVacuum>
+
+	<WardrobeAttendant.Slot.PrioritizeArmor>Броня: проникновение</WardrobeAttendant.Slot.PrioritizeArmor>
+	<WardrobeAttendant.Slot.PrioritizeArmorDesc>Защита от проникающих воздействий, таких как попадание пуль, ножевые порезы, взрывы и укусы животных.</WardrobeAttendant.Slot.PrioritizeArmorDesc>
+	<WardrobeAttendant.Slot.PrioritizeArmorBlunt>Броня: удар</WardrobeAttendant.Slot.PrioritizeArmorBlunt>
+	<WardrobeAttendant.Slot.PrioritizeArmorBluntDesc>Защита против дробящих воздействий, таких как удары кулаком, атаки дубиной, падение камней.</WardrobeAttendant.Slot.PrioritizeArmorBluntDesc>
+	<WardrobeAttendant.Slot.PrioritizeArmorHeat>Броня: нагрев</WardrobeAttendant.Slot.PrioritizeArmorHeat>
+	<WardrobeAttendant.Slot.PrioritizeArmorHeatDesc>Защита против воздействий, связанных с температурой, например ожогов.</WardrobeAttendant.Slot.PrioritizeArmorHeatDesc>
+	<WardrobeAttendant.Slot.PrioritizeCold>Изоляция: холод</WardrobeAttendant.Slot.PrioritizeCold>
+	<WardrobeAttendant.Slot.PrioritizeColdDesc>Насколько эта вещь улучшает минимальную комфортную температуру при её ношении.</WardrobeAttendant.Slot.PrioritizeColdDesc>
+	<WardrobeAttendant.Slot.PrioritizeHeat>Изоляция: тепло</WardrobeAttendant.Slot.PrioritizeHeat>
+	<WardrobeAttendant.Slot.PrioritizeHeatDesc>Насколько эта вещь улучшает максимальную комфортную температуру при её ношении.</WardrobeAttendant.Slot.PrioritizeHeatDesc>
+	<WardrobeAttendant.Slot.PrioritizeToxicity>Устойчивость к токсичной среде</WardrobeAttendant.Slot.PrioritizeToxicity>
+	<WardrobeAttendant.Slot.PrioritizeToxicityDesc>Насколько эта вещь улучшает устойчивость существа к негативным эффектам токсинов окружающей среды.</WardrobeAttendant.Slot.PrioritizeToxicityDesc>
+	<WardrobeAttendant.Slot.PrioritizeVacuum>Устойчивость к вакууму</WardrobeAttendant.Slot.PrioritizeVacuum>
+	<WardrobeAttendant.Slot.PrioritizeVacuumDesc>Насколько эта вещь улучшает устойчивость существа к негативным эффектам вакуума космоса.</WardrobeAttendant.Slot.PrioritizeVacuumDesc>
 
 	<WardrobeAttendant.Slot.AllowCorpseApparel>Разрешить использовать одежду с трупов</WardrobeAttendant.Slot.AllowCorpseApparel>
 	<WardrobeAttendant.Slot.OnlyCorpseApparel>Использовать только одежду с трупов</WardrobeAttendant.Slot.OnlyCorpseApparel>
@@ -82,7 +92,7 @@
 	<WardrobeAttendant.Summary.WorkerCanRemoveLocked>Работник может снимать locked</WardrobeAttendant.Summary.WorkerCanRemoveLocked>
 	<WardrobeAttendant.Summary.WorkerCannotRemoveLocked>Работник не может снимать locked</WardrobeAttendant.Summary.WorkerCannotRemoveLocked>
 
-	<WardrobeAttendant.Slot.UseProtectionPrioritiesDesc>Защита от вакуума и защита от токсичности имеют повышенный приоритет.</WardrobeAttendant.Slot.UseProtectionPrioritiesDesc>
+	<WardrobeAttendant.Slot.UseProtectionPrioritiesDesc>Каждая включённая защита добавляет свой вес в оценку одежды. Защита от вакуума и защита от токсичности имеют повышенный приоритет.</WardrobeAttendant.Slot.UseProtectionPrioritiesDesc>
 
 	<WardrobeAttendant.Settings.ResetWindowPositions>Сбросить положение всех окон мода</WardrobeAttendant.Settings.ResetWindowPositions>
 	<WardrobeAttendant.Settings.ResetWindowPositionsDesc>Восстанавливает размер и положение окон Wardrobe Attendant по умолчанию. Окна будут использовать стандартное размещение до следующего перемещения и закрытия.</WardrobeAttendant.Settings.ResetWindowPositionsDesc>

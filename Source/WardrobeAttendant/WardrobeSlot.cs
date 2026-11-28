@@ -34,6 +34,8 @@ namespace WardrobeAttendant
         public bool prioritizeCold;
         public bool prioritizeHeat;
         public bool prioritizeArmor = true;
+        public bool prioritizeArmorBlunt;
+        public bool prioritizeArmorHeat;
         public bool prioritizeToxicity;
         public bool prioritizeVacuum;
 
@@ -74,6 +76,8 @@ namespace WardrobeAttendant
             Scribe_Values.Look(ref prioritizeCold, "prioritizeCold", false);
             Scribe_Values.Look(ref prioritizeHeat, "prioritizeHeat", false);
             Scribe_Values.Look(ref prioritizeArmor, "prioritizeArmor", true);
+            Scribe_Values.Look(ref prioritizeArmorBlunt, "prioritizeArmorBlunt", false);
+            Scribe_Values.Look(ref prioritizeArmorHeat, "prioritizeArmorHeat", false);
             Scribe_Values.Look(ref prioritizeToxicity, "prioritizeToxicity", false);
             Scribe_Values.Look(ref prioritizeVacuum, "prioritizeVacuum", false);
 
@@ -172,6 +176,8 @@ namespace WardrobeAttendant
             (prioritizeCold ||
              prioritizeHeat ||
              prioritizeArmor ||
+             prioritizeArmorBlunt ||
+             prioritizeArmorHeat ||
              prioritizeToxicity ||
              prioritizeVacuum);
 
@@ -279,6 +285,16 @@ namespace WardrobeAttendant
                 signature |= 8;
             }
 
+            if (prioritizeArmorBlunt)
+            {
+                signature |= 64;
+            }
+
+            if (prioritizeArmorHeat)
+            {
+                signature |= 128;
+            }
+
             if (prioritizeToxicity)
             {
                 signature |= 16;
@@ -299,23 +315,33 @@ namespace WardrobeAttendant
                 return "WardrobeAttendant.Summary.ProtectionNone".Translate();
             }
 
-            var enabled = new List<string>(5);
-
-            if (prioritizeCold)
-            {
-                enabled.Add("WardrobeAttendant.Slot.PrioritizeCold".Translate());
-            }
-
-            if (prioritizeHeat)
-            {
-                enabled.Add("WardrobeAttendant.Slot.PrioritizeHeat".Translate());
-            }
+            var enabled = new List<string>(7);
 
             if (prioritizeArmor)
             {
                 enabled.Add("WardrobeAttendant.Slot.PrioritizeArmor".Translate());
             }
 
+            if (prioritizeArmorBlunt)
+            {
+                enabled.Add("WardrobeAttendant.Slot.PrioritizeArmorBlunt".Translate());
+            }
+
+            if (prioritizeArmorHeat)
+            {
+                enabled.Add("WardrobeAttendant.Slot.PrioritizeArmorHeat".Translate());
+            }
+
+            if (prioritizeCold)
+            {
+                enabled.Add("WardrobeAttendant.Slot.PrioritizeCold".Translate());
+            }
+            
+            if (prioritizeHeat)
+            {
+                enabled.Add("WardrobeAttendant.Slot.PrioritizeHeat".Translate());
+            }
+            
             if (prioritizeToxicity)
             {
                 enabled.Add("WardrobeAttendant.Slot.PrioritizeToxicity".Translate());

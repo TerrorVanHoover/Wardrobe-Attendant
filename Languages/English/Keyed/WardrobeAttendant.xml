@@ -51,11 +51,21 @@
 	<WardrobeAttendant.WorkType.Description>Maintain wardrobes.</WardrobeAttendant.WorkType.Description>
 
 	<WardrobeAttendant.Slot.UseProtectionPriorities>Configure protection priority</WardrobeAttendant.Slot.UseProtectionPriorities>
-	<WardrobeAttendant.Slot.PrioritizeCold>Cold protection</WardrobeAttendant.Slot.PrioritizeCold>
-	<WardrobeAttendant.Slot.PrioritizeHeat>Heat protection</WardrobeAttendant.Slot.PrioritizeHeat>
-	<WardrobeAttendant.Slot.PrioritizeArmor>Armor</WardrobeAttendant.Slot.PrioritizeArmor>
-	<WardrobeAttendant.Slot.PrioritizeToxicity>Toxicity protection</WardrobeAttendant.Slot.PrioritizeToxicity>
-	<WardrobeAttendant.Slot.PrioritizeVacuum>Vacuum protection</WardrobeAttendant.Slot.PrioritizeVacuum>
+
+	<WardrobeAttendant.Slot.PrioritizeArmor>Armor: penetration</WardrobeAttendant.Slot.PrioritizeArmor>
+	<WardrobeAttendant.Slot.PrioritizeArmorDesc>Protection against penetrating damage such as bullets, cuts, explosions, and animal bites.</WardrobeAttendant.Slot.PrioritizeArmorDesc>
+	<WardrobeAttendant.Slot.PrioritizeArmorBlunt>Armor: blunt</WardrobeAttendant.Slot.PrioritizeArmorBlunt>
+	<WardrobeAttendant.Slot.PrioritizeArmorBluntDesc>Protection against blunt damage such as punches, club attacks, and falling rocks.</WardrobeAttendant.Slot.PrioritizeArmorBluntDesc>
+	<WardrobeAttendant.Slot.PrioritizeArmorHeat>Armor: heat</WardrobeAttendant.Slot.PrioritizeArmorHeat>
+	<WardrobeAttendant.Slot.PrioritizeArmorHeatDesc>Protection against temperature-related damage such as burns.</WardrobeAttendant.Slot.PrioritizeArmorHeatDesc>
+	<WardrobeAttendant.Slot.PrioritizeCold>Insulation: cold</WardrobeAttendant.Slot.PrioritizeCold>
+	<WardrobeAttendant.Slot.PrioritizeColdDesc>How much this item improves the minimum comfortable temperature when worn.</WardrobeAttendant.Slot.PrioritizeColdDesc>
+	<WardrobeAttendant.Slot.PrioritizeHeat>Insulation: heat</WardrobeAttendant.Slot.PrioritizeHeat>
+	<WardrobeAttendant.Slot.PrioritizeHeatDesc>How much this item improves the maximum comfortable temperature when worn.</WardrobeAttendant.Slot.PrioritizeHeatDesc>
+	<WardrobeAttendant.Slot.PrioritizeToxicity>Toxic environment resistance</WardrobeAttendant.Slot.PrioritizeToxicity>
+	<WardrobeAttendant.Slot.PrioritizeToxicityDesc>How much this item improves the wearer's resistance to the negative effects of environmental toxins.</WardrobeAttendant.Slot.PrioritizeToxicityDesc>
+	<WardrobeAttendant.Slot.PrioritizeVacuum>Vacuum resistance</WardrobeAttendant.Slot.PrioritizeVacuum>
+	<WardrobeAttendant.Slot.PrioritizeVacuumDesc>How much this item improves the wearer's resistance to the negative effects of vacuum.</WardrobeAttendant.Slot.PrioritizeVacuumDesc>
 
 	<WardrobeAttendant.Slot.AllowCorpseApparel>Allow corpse-worn apparel</WardrobeAttendant.Slot.AllowCorpseApparel>
 	<WardrobeAttendant.Slot.OnlyCorpseApparel>Use only corpse-worn apparel</WardrobeAttendant.Slot.OnlyCorpseApparel>
@@ -82,7 +92,7 @@
 	<WardrobeAttendant.Summary.WorkerCanRemoveLocked>Worker may remove locked</WardrobeAttendant.Summary.WorkerCanRemoveLocked>
 	<WardrobeAttendant.Summary.WorkerCannotRemoveLocked>Worker cannot remove locked</WardrobeAttendant.Summary.WorkerCannotRemoveLocked>
 	
-	<WardrobeAttendant.Slot.UseProtectionPrioritiesDesc>Vacuum protection and toxicity protection receive increased priority.</WardrobeAttendant.Slot.UseProtectionPrioritiesDesc>
+	<WardrobeAttendant.Slot.UseProtectionPrioritiesDesc>Each enabled protection adds its weight to apparel scoring. Vacuum protection and toxicity protection receive increased priority.</WardrobeAttendant.Slot.UseProtectionPrioritiesDesc>
 
 	<WardrobeAttendant.Settings.ResetWindowPositions>Reset all mod window positions</WardrobeAttendant.Settings.ResetWindowPositions>
 	<WardrobeAttendant.Settings.ResetWindowPositionsDesc>Restores the default size and position of Wardrobe Attendant windows. Windows will use the default placement until they are moved and closed again.</WardrobeAttendant.Settings.ResetWindowPositionsDesc>

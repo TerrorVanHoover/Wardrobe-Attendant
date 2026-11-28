@@ -2615,6 +2615,16 @@ namespace WardrobeAttendant
                 score += apparel.GetStatValue(StatDefOf.ArmorRating_Sharp) * 100f;
             }
 
+            if (slot.prioritizeArmorBlunt)
+            {
+                score += apparel.GetStatValue(StatDefOf.ArmorRating_Blunt) * 100f;
+            }
+
+            if (slot.prioritizeArmorHeat)
+            {
+                score += apparel.GetStatValue(StatDefOf.ArmorRating_Heat) * 100f;
+            }
+
             if (slot.prioritizeCold)
             {
                 score += Mathf.Clamp01(
