@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFramework>net472</TargetFramework>
+		<TargetFramework>net10.0</TargetFramework>
 		<LangVersion>latest</LangVersion>
 		<Nullable>disable</Nullable>
 		<RootNamespace>WardrobeAttendant</RootNamespace>
@@ -11,11 +11,11 @@
 		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
 		<DebugType>none</DebugType>
 		<GenerateDocumentationFile>false</GenerateDocumentationFile>
+		<GenerateDependencyFile>false</GenerateDependencyFile>
 	</PropertyGroup>
 
 	<PropertyGroup>
 		<RimWorldDir>D:\SteamLibrary\steamapps\common\RimWorld</RimWorldDir>
-		<ManagedDir>$(RimWorldDir)\RimWorldWin64_Data\Managed</ManagedDir>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -24,27 +24,17 @@
 
 	<ItemGroup>
 		<Reference Include="Assembly-CSharp">
-			<HintPath>$(ManagedDir)\Assembly-CSharp.dll</HintPath>
+			<HintPath>$(RimWorldDir)\Assembly-CSharp.dll</HintPath>
 			<Private>false</Private>
 		</Reference>
 
-		<Reference Include="UnityEngine">
-			<HintPath>$(ManagedDir)\UnityEngine.dll</HintPath>
+		<Reference Include="Waylith">
+			<HintPath>$(RimWorldDir)\Waylith.dll</HintPath>
 			<Private>false</Private>
 		</Reference>
 
-		<Reference Include="UnityEngine.CoreModule">
-			<HintPath>$(ManagedDir)\UnityEngine.CoreModule.dll</HintPath>
-			<Private>false</Private>
-		</Reference>
-
-		<Reference Include="UnityEngine.IMGUIModule">
-			<HintPath>$(ManagedDir)\UnityEngine.IMGUIModule.dll</HintPath>
-			<Private>false</Private>
-		</Reference>
-
-		<Reference Include="UnityEngine.TextRenderingModule">
-			<HintPath>$(ManagedDir)\UnityEngine.TextRenderingModule.dll</HintPath>
+		<Reference Include="UnityStubs">
+			<HintPath>$(RimWorldDir)\UnityStubs.dll</HintPath>
 			<Private>false</Private>
 		</Reference>
 	</ItemGroup>

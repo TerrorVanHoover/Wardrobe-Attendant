@@ -70,6 +70,8 @@
 	<WardrobeAttendant.Slot.AutoEnvironment>Автоматический подбор вещей слота под окружающие условия</WardrobeAttendant.Slot.AutoEnvironment>
 	<WardrobeAttendant.Slot.AutoEnvironmentDesc>Автоматический подбор вещей в этом слоте учитывает неблагоприятные условия на карте, такие как вакуум, токсичные осадки, значительное токсичное загрязнение, холод и жара.</WardrobeAttendant.Slot.AutoEnvironmentDesc>
 	<WardrobeAttendant.Summary.AutoEnvironment>Автоусловия</WardrobeAttendant.Summary.AutoEnvironment>
+	<WardrobeAttendant.Slot.BlockRemovalInDanger>Запретить снятие если есть опасные условия</WardrobeAttendant.Slot.BlockRemovalInDanger>
+	<WardrobeAttendant.Slot.BlockRemovalInDangerDesc>Если настройка активна, вещь не будет снята в опасных условиях, при этом замена на подходящую вещь будет доступна.</WardrobeAttendant.Slot.BlockRemovalInDangerDesc>
 
 	<WardrobeAttendant.Slot.AllowCorpseApparel>Разрешить использовать одежду с трупов</WardrobeAttendant.Slot.AllowCorpseApparel>
 	<WardrobeAttendant.Slot.OnlyCorpseApparel>Использовать только одежду с трупов</WardrobeAttendant.Slot.OnlyCorpseApparel>

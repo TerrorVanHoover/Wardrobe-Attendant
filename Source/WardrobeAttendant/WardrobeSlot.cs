@@ -39,6 +39,7 @@ namespace WardrobeAttendant
         public bool prioritizeToxicity;
         public bool prioritizeVacuum;
         public bool autoEnvironment = true;
+        public bool blockRemovalInDanger = true;
 
         public bool allowCorpseApparel;
         public bool onlyCorpseApparel;
@@ -82,6 +83,7 @@ namespace WardrobeAttendant
             Scribe_Values.Look(ref prioritizeToxicity, "prioritizeToxicity", false);
             Scribe_Values.Look(ref prioritizeVacuum, "prioritizeVacuum", false);
             Scribe_Values.Look(ref autoEnvironment, "autoEnvironment", true);
+            Scribe_Values.Look(ref blockRemovalInDanger, "blockRemovalInDanger", true);
 
             Scribe_Values.Look(ref allowCorpseApparel, "allowCorpseApparel", false);
             Scribe_Values.Look(ref onlyCorpseApparel, "onlyCorpseApparel", false);

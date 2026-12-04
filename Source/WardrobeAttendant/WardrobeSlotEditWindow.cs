@@ -240,6 +240,18 @@ namespace WardrobeAttendant
 
                 slot.autoEnvironment = autoEnvironment;
 
+                if (slot.autoEnvironment)
+                {
+                    bool blockRemovalInDanger = slot.blockRemovalInDanger;
+
+                    listing.CheckboxLabeled(
+                        "WardrobeAttendant.Slot.BlockRemovalInDanger".Translate(),
+                        ref blockRemovalInDanger,
+                        "WardrobeAttendant.Slot.BlockRemovalInDangerDesc".Translate());
+
+                    slot.blockRemovalInDanger = blockRemovalInDanger;
+                }
+
                 if (!slot.autoEnvironment)
                 {
                     bool prioritizeCold = slot.prioritizeCold;

@@ -31,6 +31,9 @@ namespace WardrobeAttendant
         private static readonly List<long> StaleJobResultKeysScratch =
             new List<long>();
 
+        private static readonly List<int> StaleEffectTimerKeysScratch =
+            new List<int>();
+
         private static readonly Dictionary<(int TargetId, ThingDef Def), int> ExactSlotIndexesScratch =
             new Dictionary<(int TargetId, ThingDef Def), int>();
 
@@ -63,6 +66,7 @@ namespace WardrobeAttendant
             public bool ToxicFallout;
             public bool ToxicRain;
             public bool VacuumMap;
+            public bool PollutionDanger;
         }
 
         private sealed class WardrobeEnvironmentContext
@@ -84,7 +88,24 @@ namespace WardrobeAttendant
             public bool ToxicityEffect;
             public bool VacuumEffect;
 
+            public bool TemperatureEffectActive;
+            public bool ToxicDanger;
+            public bool VacuumDanger;
+
+            public float ComfortMin;
+            public float ComfortMax;
+            public float VacuumResistance;
+            public float ToxicResistance;
+
             public int Signature;
+        }
+
+        private enum WardrobeMaintenanceMode
+        {
+            None,
+            Vacuum,
+            Toxic,
+            Comfort
         }
 
         private static readonly Dictionary<long, WardrobeJobResultCache> JobResultCache =
@@ -93,8 +114,8 @@ namespace WardrobeAttendant
         // Exact candidate cache: one map scan per (worker, target, slot) per tick
         // instead of repeated scans from job issuing, replacement checks and
         // driver revalidation paths.
-        private static readonly Dictionary<(int WorkerId, int TargetId, WardrobeSlot Slot, int EnvSignature), Apparel> ExactCandidateCache =
-            new Dictionary<(int WorkerId, int TargetId, WardrobeSlot Slot, int EnvSignature), Apparel>();
+        private static readonly Dictionary<(int WorkerId, int TargetId, WardrobeSlot Slot, int EnvSignature, int WornSignature), Apparel> ExactCandidateCache =
+            new Dictionary<(int WorkerId, int TargetId, WardrobeSlot Slot, int EnvSignature, int WornSignature), Apparel>();
 
         private static int ExactCandidateCacheTick = -1;
 
@@ -104,7 +125,7 @@ namespace WardrobeAttendant
         private static int ExactDefWearabilityCacheTick = -1;
 
         private static readonly Dictionary<Map, WardrobeMapEnvironment> MapEnvironmentCache =
-    new Dictionary<Map, WardrobeMapEnvironment>();
+            new Dictionary<Map, WardrobeMapEnvironment>();
 
         private static readonly Dictionary<Map, int> PollutionCacheTick =
             new Dictionary<Map, int>();
@@ -112,16 +133,16 @@ namespace WardrobeAttendant
         private static readonly Dictionary<Map, float> PollutionCachePercent =
             new Dictionary<Map, float>();
 
-        private static readonly Dictionary<int, int> ColdHazardOffTick =
+        private static readonly Dictionary<int, int> ColdEffectOffTick =
             new Dictionary<int, int>();
 
-        private static readonly Dictionary<int, int> HeatHazardOffTick =
+        private static readonly Dictionary<int, int> HeatEffectOffTick =
             new Dictionary<int, int>();
 
-        private static readonly Dictionary<int, int> ToxicityHazardOffTick =
+        private static readonly Dictionary<int, int> ToxicEffectOffTick =
             new Dictionary<int, int>();
 
-        private static readonly Dictionary<int, int> VacuumHazardOffTick =
+        private static readonly Dictionary<int, int> VacuumEffectOffTick =
             new Dictionary<int, int>();
 
         private const int EnvironmentCacheTicks = 250;
@@ -443,9 +464,30 @@ namespace WardrobeAttendant
         // Called from WardrobeGameComponent's periodic cleanup.
         // Entries older than JobResultCacheMaxAgeTicks belong to pawns that are
         // no longer scanned and would otherwise accumulate for the whole session.
+
         public static void CleanupStaleJobResults(int now)
         {
             WardrobeDisplacedApparelTracker.CleanupExpiredDisplacedApparel();
+
+            CleanupExpiredEffectTimers(
+                ColdEffectOffTick,
+                now,
+                TemperatureHazardOffDelayTicks * 2);
+
+            CleanupExpiredEffectTimers(
+                HeatEffectOffTick,
+                now,
+                TemperatureHazardOffDelayTicks * 2);
+
+            CleanupExpiredEffectTimers(
+                ToxicEffectOffTick,
+                now,
+                ToxicityHazardOffDelayTicks * 2);
+
+            CleanupExpiredEffectTimers(
+                VacuumEffectOffTick,
+                now,
+                VacuumHazardOffDelayTicks * 2);
 
             if (JobResultCache.Count == 0)
             {
@@ -469,6 +511,32 @@ namespace WardrobeAttendant
             }
         }
 
+        private static void CleanupExpiredEffectTimers(
+            Dictionary<int, int> timers,
+            int now,
+            int maxAgeTicks)
+        {
+            if (timers == null || timers.Count == 0)
+            {
+                return;
+            }
+
+            StaleEffectTimerKeysScratch.Clear();
+
+            foreach (var pair in timers)
+            {
+                if (now - pair.Value > maxAgeTicks)
+                {
+                    StaleEffectTimerKeysScratch.Add(pair.Key);
+                }
+            }
+
+            for (int i = 0; i < StaleEffectTimerKeysScratch.Count; i++)
+            {
+                timers.Remove(StaleEffectTimerKeysScratch[i]);
+            }
+        }
+
         // Called from WardrobeGameComponent.Finalize so abandoned maps and
         // finished games are not pinned by static caches.
         public static void ClearStaticCaches()
@@ -485,10 +553,10 @@ namespace WardrobeAttendant
             MapEnvironmentCache.Clear();
             PollutionCacheTick.Clear();
             PollutionCachePercent.Clear();
-            ColdHazardOffTick.Clear();
-            HeatHazardOffTick.Clear();
-            ToxicityHazardOffTick.Clear();
-            VacuumHazardOffTick.Clear();
+            ColdEffectOffTick.Clear();
+            HeatEffectOffTick.Clear();
+            ToxicEffectOffTick.Clear();
+            VacuumEffectOffTick.Clear();
 
             WardrobeDisplacedApparelTracker.ClearRecentlyDisplacedApparel();
         }
@@ -598,7 +666,8 @@ namespace WardrobeAttendant
                 worker,
                 mapApparel,
                 slots,
-                policy);
+                policy,
+                env);
 
             for (int i = 0; i < slots.Count; i++)
             {
@@ -1020,6 +1089,13 @@ namespace WardrobeAttendant
                     continue;
                 }
 
+                if (slot.autoEnvironment &&
+                    slot.blockRemovalInDanger &&
+                    HasActiveMaintenance(slot, env))
+                {
+                    continue;
+                }
+
                 if (HasSuitableReplacement(
                     target,
                     slot,
@@ -1030,7 +1106,7 @@ namespace WardrobeAttendant
                     policy,
                     protectedExactDefs,
                     availableExactDefs,
-                    env))
+                    null))
                 {
                     continue;
                 }
@@ -1174,6 +1250,15 @@ namespace WardrobeAttendant
                 return cached;
             }
 
+            bool previousPollutionDanger = cached?.PollutionDanger ?? false;
+            float pollutionPercent = GetPollutionPercent(map, now);
+
+            bool pollutionDanger = pollutionPercent >= PollutionOnPercent
+                ? true
+                : pollutionPercent <= PollutionOffPercent
+                    ? false
+                    : previousPollutionDanger;
+
             cached = new WardrobeMapEnvironment
             {
                 Tick = now,
@@ -1182,7 +1267,8 @@ namespace WardrobeAttendant
                     map.gameConditionManager.ConditionIsActive(GameConditionDefOf.ToxicFallout),
                 ToxicRain = map.weatherManager?.curWeather?.doToxicBuildup == true,
                 VacuumMap = ModsConfig.OdysseyActive && map.Biome?.inVacuum == true,
-                PollutionPercent = GetPollutionPercent(map, now)
+                PollutionPercent = pollutionPercent,
+                PollutionDanger = pollutionDanger
             };
 
             MapEnvironmentCache[map] = cached;
@@ -1218,70 +1304,79 @@ namespace WardrobeAttendant
             bool coldByTemp = coldDeficit >= -TemperatureHazardDeficit;
             bool heatByTemp = heatDeficit >= -TemperatureHazardDeficit;
 
-            bool coldEffect = HasHediffAboveInitialStage(pawn, HypothermiaDef);
-            bool heatEffect = HasHediffAboveInitialStage(pawn, HeatstrokeDef);
-            bool toxEffect = HasHediffAboveInitialStage(pawn, ToxicBuildupDef);
-            bool vacEffect = ModsConfig.OdysseyActive &&
+            bool coldEffectNow = HasHediffAboveInitialStage(pawn, HypothermiaDef);
+            bool heatEffectNow = HasHediffAboveInitialStage(pawn, HeatstrokeDef);
+            bool toxEffectNow = HasHediffAboveInitialStage(pawn, ToxicBuildupDef);
+            bool vacEffectNow = ModsConfig.OdysseyActive &&
                 HasAnyHediff(pawn, VacuumExposureDef);
 
-            bool coldActive = UpdateHazardWithOffDelay(
-                ColdHazardOffTick,
+            bool coldEffectActive = UpdateHazardWithOffDelay(
+                ColdEffectOffTick,
                 pawnId,
-                coldByTemp || coldEffect,
+                coldEffectNow,
                 TemperatureHazardOffDelayTicks,
                 now);
 
-            bool heatActive = UpdateHazardWithOffDelay(
-                HeatHazardOffTick,
+            bool heatEffectActive = UpdateHazardWithOffDelay(
+                HeatEffectOffTick,
                 pawnId,
-                heatByTemp || heatEffect,
+                heatEffectNow,
                 TemperatureHazardOffDelayTicks,
                 now);
 
-            bool pollutionOn = mapEnv.PollutionPercent >= PollutionOnPercent;
-            bool pollutionOff = mapEnv.PollutionPercent <= PollutionOffPercent;
-
-            bool toxicEnv = mapEnv.ToxicFallout ||
-                            mapEnv.ToxicRain ||
-                            pollutionOn;
-
-            if (!pollutionOn &&
-                !pollutionOff &&
-                ToxicityHazardOffTick.ContainsKey(pawnId))
-            {
-                toxicEnv = true;
-            }
-
-            bool toxActive = UpdateHazardWithOffDelay(
-                ToxicityHazardOffTick,
+            bool toxEffectActive = UpdateHazardWithOffDelay(
+                ToxicEffectOffTick,
                 pawnId,
-                toxicEnv || toxEffect,
+                toxEffectNow,
                 ToxicityHazardOffDelayTicks,
                 now);
 
-            bool vacActive = UpdateHazardWithOffDelay(
-                VacuumHazardOffTick,
+            bool vacEffectActive = UpdateHazardWithOffDelay(
+                VacuumEffectOffTick,
                 pawnId,
-                mapEnv.VacuumMap || vacEffect,
+                vacEffectNow,
                 VacuumHazardOffDelayTicks,
                 now);
 
+            bool temperatureEffectActive = coldEffectActive || heatEffectActive;
+
+            bool toxicDanger = mapEnv.ToxicFallout ||
+                               mapEnv.ToxicRain ||
+                               mapEnv.PollutionDanger;
+
+            bool vacuumDanger = mapEnv.VacuumMap;
+
             float toxResistance = pawn.GetStatValue(StatDefOf.ToxicEnvironmentResistance);
             float vacResistance = pawn.GetStatValue(StatDefOf.VacuumResistance);
+
+            bool coldProtection = coldByTemp || coldEffectActive;
+            bool heatProtection = heatByTemp || heatEffectActive;
+
+            bool toxicProtection =
+                !temperatureEffectActive &&
+                (toxicDanger || toxEffectActive) &&
+                toxResistance < 1f;
+
+            bool vacuumProtection =
+                (vacuumDanger || vacEffectActive) &&
+                vacResistance < 1f;
 
             int signature = 0;
             signature |= mapEnv.ToxicFallout ? 1 : 0;
             signature |= mapEnv.ToxicRain ? 2 : 0;
             signature |= mapEnv.VacuumMap ? 4 : 0;
-            signature |= toxActive ? 8 : 0;
-            signature |= vacActive ? 16 : 0;
-            signature |= coldActive ? 32 : 0;
-            signature |= heatActive ? 64 : 0;
-            signature |= coldEffect ? 128 : 0;
-            signature |= heatEffect ? 256 : 0;
-            signature |= toxEffect ? 512 : 0;
-            signature |= vacEffect ? 1024 : 0;
-            signature |= ((int)(mapEnv.OutdoorTemp * 10f)) << 11;
+            signature |= toxicProtection ? 8 : 0;
+            signature |= vacuumProtection ? 16 : 0;
+            signature |= coldProtection ? 32 : 0;
+            signature |= heatProtection ? 64 : 0;
+            signature |= coldEffectActive ? 128 : 0;
+            signature |= heatEffectActive ? 256 : 0;
+            signature |= toxEffectActive ? 512 : 0;
+            signature |= vacEffectActive ? 1024 : 0;
+            signature |= toxicDanger ? 2048 : 0;
+            signature |= vacuumDanger ? 4096 : 0;
+            signature |= temperatureEffectActive ? 8192 : 0;
+            signature |= ((int)(mapEnv.OutdoorTemp * 10f)) << 14;
 
             return new WardrobeEnvironmentContext
             {
@@ -1291,14 +1386,21 @@ namespace WardrobeAttendant
                 ToxicFallout = mapEnv.ToxicFallout,
                 ToxicRain = mapEnv.ToxicRain,
                 VacuumMap = mapEnv.VacuumMap,
-                ColdHazard = coldActive,
-                HeatHazard = heatActive,
-                ToxicityHazard = toxActive && toxResistance < 1f,
-                VacuumHazard = vacActive && vacResistance < 1f,
-                ColdEffect = coldEffect,
-                HeatEffect = heatEffect,
-                ToxicityEffect = toxEffect && toxResistance < 1f,
-                VacuumEffect = vacEffect && vacResistance < 1f,
+                ColdHazard = coldProtection,
+                HeatHazard = heatProtection,
+                ToxicityHazard = toxicProtection,
+                VacuumHazard = vacuumProtection,
+                ColdEffect = coldEffectActive,
+                HeatEffect = heatEffectActive,
+                ToxicityEffect = toxEffectActive && toxResistance < 1f,
+                VacuumEffect = vacEffectActive && vacResistance < 1f,
+                TemperatureEffectActive = temperatureEffectActive,
+                ToxicDanger = toxicDanger,
+                VacuumDanger = vacuumDanger,
+                ComfortMin = comfortMin,
+                ComfortMax = comfortMax,
+                VacuumResistance = vacResistance,
+                ToxicResistance = toxResistance,
                 Signature = signature
             };
         }
@@ -1325,11 +1427,51 @@ namespace WardrobeAttendant
             return null;
         }
 
+        private static WardrobeMaintenanceMode GetMaintenanceMode(
+    WardrobeSlot slot,
+    WardrobeEnvironmentContext env)
+        {
+            if (slot == null || !slot.autoEnvironment || env == null)
+            {
+                return WardrobeMaintenanceMode.None;
+            }
+
+            if (env.VacuumDanger && !env.VacuumHazard)
+            {
+                return WardrobeMaintenanceMode.Vacuum;
+            }
+
+            if (env.ToxicDanger &&
+                !env.VacuumDanger &&
+                !env.TemperatureEffectActive &&
+                !env.ToxicityHazard)
+            {
+                return WardrobeMaintenanceMode.Toxic;
+            }
+
+            if (!env.VacuumDanger &&
+                !env.ToxicDanger &&
+                !env.ColdHazard &&
+                !env.HeatHazard)
+            {
+                return WardrobeMaintenanceMode.Comfort;
+            }
+
+            return WardrobeMaintenanceMode.None;
+        }
+
+        private static bool HasActiveMaintenance(
+            WardrobeSlot slot,
+            WardrobeEnvironmentContext env)
+        {
+            return GetMaintenanceMode(slot, env) != WardrobeMaintenanceMode.None;
+        }
+
         private static bool PassesAutoEnvironmentCandidateFilter(
             Pawn target,
             WardrobeSlot slot,
             Apparel candidate,
-            Apparel worn,
+            List<Apparel> wornApparel,
             WardrobeEnvironmentContext env)
         {
             if (target == null ||
@@ -1341,31 +1483,120 @@ namespace WardrobeAttendant
                 return true;
             }
 
-            float projectedMin = target.GetStatValue(StatDefOf.ComfyTemperatureMin);
-            float projectedMax = target.GetStatValue(StatDefOf.ComfyTemperatureMax);
+            WardrobeMaintenanceMode mode = GetMaintenanceMode(slot, env);
 
-            if (worn?.def?.apparel != null)
+            if (mode == WardrobeMaintenanceMode.None)
             {
+                return true;
+            }
+
+            int wornCount = wornApparel?.Count ?? 0;
+            bool candidateAlreadyWorn = wornApparel != null && wornApparel.Contains(candidate);
+
+            if (mode == WardrobeMaintenanceMode.Vacuum)
+            {
+                float projected = env.VacuumResistance;
+
+                for (int i = 0; i < wornCount; i++)
+                {
+                    Apparel worn = wornApparel[i];
+
+                    if (worn == null ||
+                        worn == candidate ||
+                        worn.Destroyed ||
+                        worn.def == null ||
+                        ApparelUtility.CanWearTogether(
+                            candidate.def,
+                            worn.def,
+                            target.RaceProps.body))
+                    {
+                        continue;
+                    }
+
+                    projected -= GetEquippedStatOffset(
+                        worn,
+                        StatDefOf.VacuumResistance);
+                }
+
+                if (!candidateAlreadyWorn)
+                {
+                    projected += GetEquippedStatOffset(
+                        candidate,
+                        StatDefOf.VacuumResistance);
+                }
+
+                return projected >= 1f;
+            }
+
+            if (mode == WardrobeMaintenanceMode.Toxic)
+            {
+                float projected = env.ToxicResistance;
+
+                for (int i = 0; i < wornCount; i++)
+                {
+                    Apparel worn = wornApparel[i];
+
+                    if (worn == null ||
+                        worn == candidate ||
+                        worn.Destroyed ||
+                        worn.def == null ||
+                        ApparelUtility.CanWearTogether(
+                            candidate.def,
+                            worn.def,
+                            target.RaceProps.body))
+                    {
+                        continue;
+                    }
+
+                    projected -= GetEquippedStatOffset(
+                        worn,
+                        StatDefOf.ToxicEnvironmentResistance);
+                }
+
+                if (!candidateAlreadyWorn)
+                {
+                    projected += GetEquippedStatOffset(
+                        candidate,
+                        StatDefOf.ToxicEnvironmentResistance);
+                }
+
+                return projected >= 1f;
+            }
+
+            float projectedMin = env.ComfortMin;
+            float projectedMax = env.ComfortMax;
+
+            for (int i = 0; i < wornCount; i++)
+            {
+                Apparel worn = wornApparel[i];
+
+                if (worn == null ||
+                    worn == candidate ||
+                    worn.Destroyed ||
+                    worn.def == null ||
+                    ApparelUtility.CanWearTogether(
+                        candidate.def,
+                        worn.def,
+                        target.RaceProps.body))
+                {
+                    continue;
+                }
+
                 projectedMin -= worn.GetStatValue(StatDefOf.Insulation_Cold);
                 projectedMax -= worn.GetStatValue(StatDefOf.Insulation_Heat);
             }
 
-            projectedMin += candidate.GetStatValue(StatDefOf.Insulation_Cold);
-            projectedMax += candidate.GetStatValue(StatDefOf.Insulation_Heat);
-
-            if (env.ColdHazard &&
-                env.OutdoorTemp - projectedMin <= AutoComfortMargin)
+            if (!candidateAlreadyWorn)
             {
-                return false;
+                projectedMin += candidate.GetStatValue(StatDefOf.Insulation_Cold);
+                projectedMax += candidate.GetStatValue(StatDefOf.Insulation_Heat);
             }
 
-            if (env.HeatHazard &&
-                projectedMax - env.OutdoorTemp <= AutoComfortMargin)
-            {
-                return false;
-            }
+            float coldDeficit = projectedMin - env.OutdoorTemp;
+            float heatDeficit = env.OutdoorTemp - projectedMax;
 
-            return true;
+            return coldDeficit < -AutoComfortMargin &&
+                   heatDeficit < -AutoComfortMargin;
         }
 
         public static bool TryGetSelfWearSlot(Pawn target, Apparel apparel, out WardrobeSlot slot)
@@ -1390,7 +1621,14 @@ namespace WardrobeAttendant
             List<Apparel> wornApparel = target.apparel.WornApparel;
             ApparelPolicy policy = target.outfits?.CurrentApparelPolicy;
             HashSet<ThingDef> protectedExactDefs = GetProtectedExactDefs(target);
-            List<ThingDef> availableExactDefs = GetAvailableExactDefs(target, target, mapApparel, slots, policy);
+            WardrobeEnvironmentContext env = GetEnvironmentContext(target);
+            List<ThingDef> availableExactDefs = GetAvailableExactDefs(
+                target,
+                target,
+                mapApparel,
+                slots,
+                policy,
+                env);
 
             for (int i = 0; i < slots.Count; i++)
             {
@@ -1411,7 +1649,8 @@ namespace WardrobeAttendant
                         wornApparel,
                         protectedExactDefs,
                         slots,
-                        i))
+                        i,
+                        env))
                     {
                         slot = candidateSlot;
                         return true;
@@ -1429,7 +1668,8 @@ namespace WardrobeAttendant
                         apparel,
                         wornApparel,
                         protectedExactDefs,
-                        availableExactDefs))
+                        availableExactDefs,
+                        env))
                 {
                     slot = candidateSlot;
                     return true;
@@ -1473,12 +1713,14 @@ namespace WardrobeAttendant
             List<Apparel> wornApparel = target.apparel.WornApparel;
             ApparelPolicy policy = target.outfits?.CurrentApparelPolicy;
             HashSet<ThingDef> protectedExactDefs = GetProtectedExactDefs(target);
+            WardrobeEnvironmentContext env = GetEnvironmentContext(target);
             List<ThingDef> availableExactDefs = GetAvailableExactDefs(
                 target,
                 worker,
                 mapApparel,
                 slots,
-                policy);
+                policy,
+                env);
 
             for (int i = 0; i < slots.Count; i++)
             {
@@ -1500,6 +1742,13 @@ namespace WardrobeAttendant
                     apparel.def == slot.exactApparelDef;
 
                 if (isProtectedExact && !isRequiredExactApparel)
+                {
+                    continue;
+                }
+
+                if (slot.autoEnvironment &&
+                    slot.blockRemovalInDanger &&
+                    HasActiveMaintenance(slot, env))
                 {
                     continue;
                 }
@@ -1532,7 +1781,8 @@ namespace WardrobeAttendant
             List<Apparel> wornApparel,
             HashSet<ThingDef> protectedExactDefs,
             List<WardrobeSlot> slots,
-            int slotIndex)
+            int slotIndex,
+            WardrobeEnvironmentContext env = null)
         {
             if (target?.RaceProps?.body == null ||
                 slot == null ||
@@ -1546,6 +1796,17 @@ namespace WardrobeAttendant
             if (candidate.def != slot.exactApparelDef ||
                 !slot.AllowsApparel(candidate) ||
                 !slot.AllowsCorpseApparel(candidate))
+            {
+                return false;
+            }
+
+            if (env != null &&
+                !PassesAutoEnvironmentCandidateFilter(
+                    target,
+                    slot,
+                    candidate,
+                    wornApparel,
+                    env))
             {
                 return false;
             }
@@ -2073,6 +2334,27 @@ namespace WardrobeAttendant
                 : null;
         }
 
+        private static int GetWornSignature(List<Apparel> wornApparel)
+        {
+            int signature = 17;
+            int count = wornApparel?.Count ?? 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                Apparel worn = wornApparel[i];
+
+                if (worn == null)
+                {
+                    signature = signature * 31 + 1;
+                    continue;
+                }
+
+                signature = signature * 31 + worn.thingIDNumber;
+            }
+
+            return signature;
+        }
+
         private static Apparel GetCachedExactCandidate(
             Pawn target,
             WardrobeSlot slot,
@@ -2097,7 +2379,8 @@ namespace WardrobeAttendant
                 worker.thingIDNumber,
                 target.thingIDNumber,
                 slot,
-                env?.Signature ?? 0);
+                env?.Signature ?? 0,
+                GetWornSignature(wornApparel));
 
             if (ExactCandidateCache.TryGetValue(key, out Apparel cached))
             {
@@ -2154,15 +2437,11 @@ namespace WardrobeAttendant
                 return null;
             }
 
-            Apparel currentExact = FindWornExact(
-                wornApparel,
-                slot.exactApparelDef);
-
             if (!PassesAutoEnvironmentCandidateFilter(
                     target,
                     slot,
                     candidate,
-                    currentExact,
+                    wornApparel,
                     env))
             {
                 return null;
@@ -2362,6 +2641,23 @@ namespace WardrobeAttendant
                 return false;
             }
 
+            if (env != null &&
+                !PassesAutoEnvironmentCandidateFilter(
+                    target,
+                    slot,
+                    candidate,
+                    wornApparel,
+                    env))
+            {
+                LogFullOutfitRejection(
+                    target,
+                    candidate,
+                    slot,
+                    "does not satisfy the active environment maintenance requirement");
+
+                return false;
+            }
+
             int wornCount = wornApparel.Count;
 
             for (int i = 0; i < wornCount; i++)
@@ -2381,23 +2677,6 @@ namespace WardrobeAttendant
                         target.RaceProps.body))
                 {
                     continue;
-                }
-
-                if (env != null &&
-                    !PassesAutoEnvironmentCandidateFilter(
-                    target,
-                    slot,
-                    candidate,
-                    worn,
-                    env))
-                {
-                    LogFullOutfitRejection(
-                        target,
-                        candidate,
-                        slot,
-                        $"does not meet auto environment comfort margin against {worn.def.defName}");
-
-                    return false;
                 }
 
                 if (protectedExactDefs != null &&
@@ -2523,6 +2802,17 @@ namespace WardrobeAttendant
                 return false;
             }
 
+            if (env != null &&
+                !PassesAutoEnvironmentCandidateFilter(
+                    target,
+                    slot,
+                    candidate,
+                    wornApparel,
+                    env))
+            {
+                return false;
+            }
+
             int wornCount = wornApparel.Count;
 
             for (int i = 0; i < wornCount; i++)
@@ -2542,16 +2832,6 @@ namespace WardrobeAttendant
                         target.RaceProps.body))
                 {
                     continue;
-                }
-
-                if (!PassesAutoEnvironmentCandidateFilter(
-                        target,
-                        slot,
-                        candidate,
-                        otherWorn,
-                        env))
-                {
-                    return false;
                 }
 
                 if (protectedExactDefs.Contains(otherWorn.def))
@@ -2658,7 +2938,8 @@ namespace WardrobeAttendant
             Pawn worker,
             List<Thing> mapApparel,
             List<WardrobeSlot> slots,
-            ApparelPolicy policy)
+            ApparelPolicy policy,
+            WardrobeEnvironmentContext env = null)
         {
             var result = AvailableExactDefsScratch;
             result.Clear();
@@ -2697,7 +2978,7 @@ namespace WardrobeAttendant
                     protectedExactDefs,
                     slots,
                     i,
-                    null);
+                    env);
 
                 if (candidate != null)
                 {
@@ -3045,9 +3326,9 @@ namespace WardrobeAttendant
         }
 
         private static float GetScore(
-    Apparel apparel,
-    WardrobeSlot slot,
-    WardrobeEnvironmentContext env = null)
+            Apparel apparel,
+            WardrobeSlot slot,
+            WardrobeEnvironmentContext env = null)
         {
             if (apparel == null)
             {
@@ -3099,12 +3380,22 @@ namespace WardrobeAttendant
 
                 if (env.ColdHazard)
                 {
-                    coldWeight += env.ColdEffect ? 700f : 500f;
+                    coldWeight += 500f;
+                }
+
+                if (env.ColdEffect)
+                {
+                    coldWeight += 200f;
                 }
 
                 if (env.HeatHazard)
                 {
-                    heatWeight += env.HeatEffect ? 700f : 500f;
+                    heatWeight += 500f;
+                }
+
+                if (env.HeatEffect)
+                {
+                    heatWeight += 200f;
                 }
 
                 score += Mathf.Clamp01(
@@ -3113,9 +3404,17 @@ namespace WardrobeAttendant
                 score += Mathf.Clamp01(
                     apparel.GetStatValue(StatDefOf.Insulation_Heat) / 100f) * heatWeight;
 
-                float toxWeight = env.ToxicityEffect
-                    ? 1000f
-                    : env.ToxicityHazard ? 800f : 10f;
+                float toxWeight = 10f;
+
+                if (env.ToxicityHazard)
+                {
+                    toxWeight += 800f;
+                }
+
+                if (env.ToxicityEffect)
+                {
+                    toxWeight += 200f;
+                }
 
                 float toxOffset = GetEquippedStatOffset(
                     apparel,
@@ -3123,9 +3422,17 @@ namespace WardrobeAttendant
 
                 score += Mathf.Clamp01(toxOffset) * toxWeight;
 
-                float vacWeight = env.VacuumEffect
-                    ? 1500f
-                    : env.VacuumHazard ? 1000f : 10f;
+                float vacWeight = 10f;
+
+                if (env.VacuumHazard)
+                {
+                    vacWeight += 1000f;
+                }
+
+                if (env.VacuumEffect)
+                {
+                    vacWeight += 500f;
+                }
 
                 float vacOffset = GetEquippedStatOffset(
                     apparel,

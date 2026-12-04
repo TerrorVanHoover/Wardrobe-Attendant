@@ -4,7 +4,6 @@
 	<author>TerrorVanHoover</author>
 	<packageId>TerrorVanHoover.wardrobeattendant</packageId>
 	<supportedVersions>
-		<li>1.6</li>
 		<li>1.7</li>
 	</supportedVersions>
 	<description>
@@ -23,6 +22,13 @@
 		- Apparel is scored using quality, condition and actual armor ratings. Market value is not used.
 		- Protection scoring always includes condition. Armor penetration, blunt armor and heat armor use a weight of 100. Cold and heat insulation use normalized values. Toxicity and vacuum resistance use equipped stat offsets, with vacuum receiving the strongest weight, followed by toxicity.
 		- Configure protection priorities for Full outfit and Exact item rules: armor penetration, blunt armor, heat armor, cold insulation, heat insulation, toxic environment resistance and vacuum resistance. When protection priorities are enabled, only the selected protection weights are used. Blunt armor and heat armor priorities are disabled by default.
+		- Per-slot Auto environment mode automatically matches apparel to the target pawn's current conditions: vacuum, toxic fallout, toxic rain, significant toxic pollution, cold and heat. Manual cold, heat, toxicity and vacuum priorities are hidden while Auto environment is enabled and restored unchanged when it is disabled.
+		- Auto environment uses separate danger, protection and effect states. Vacuum danger comes from vacuum biomes. Toxic danger comes from toxic fallout, toxic rain or pollution at or above 30%, with hysteresis down to 25%. Temperature protection comes from the pawn's comfortable temperature range. Health effects are held for 24 in-game hours after the hediff disappears.
+		- Environmental scoring uses 500 weight for active temperature protection and 200 more while a temperature effect is active. Toxic protection uses 800 and 200 more during ToxicBuildup. Vacuum protection uses 1000 and 500 more during VacuumExposure. While a temperature effect is active, toxic protection and toxic weight are fully disabled.
+		- Environment maintenance prevents replacing apparel when the replacement would break the current protection requirement. Vacuum maintenance requires projected vacuum resistance of at least 100%. Toxic maintenance requires projected toxic resistance of at least 100%. Comfort maintenance requires the projected comfortable temperature range to remain clear of the outdoor temperature by the safety margin.
+		- Environment projection accounts for every conflicting worn item that would be removed, including layered apparel and exact item conflicts.
+		- Exact item rules with Auto environment disabled always block conflicting lower-priority slots. Exact item rules with Auto environment enabled block lower-priority slots only when the selected item passes the active maintenance requirement.
+		- Optional per-slot setting to forbid apparel removal during dangerous conditions. A worn-out item remains equipped when no maintenance-compatible replacement exists, while a suitable replacement can still be equipped by a normal wear job.
 		- Vanilla self-equipping is prevented from re-equipping apparel that Wardrobe Attendant recently displaced through early replacement.
 		- Vanilla self-equipping is prevented from selecting below-threshold apparel when a suitable replacement is available.
 		- Self-service uses a dedicated self-wear path and respects the same outfit policy, protection, durability, corpse and locked-apparel rules.
@@ -51,6 +57,7 @@
 		- The Wardrobe button highlights green when a pawn has at least one enabled apparel slot.
 		- Works with existing saves: safely enables, disables and normalizes saved wardrobe assignments.
 		- Optimized job scanning with cached wardrobe assignments, cached active-job checks, per-tick map apparel caching, cached exact item candidates, cached apparel scoring, reusable protected and available exact apparel caches, reusable UI listings and reduced temporary allocations. Periodic pending-job cleanup runs independently of job scanning. Apparel removal uses RimWorld's built-in toil duration counter, with saved progress and compatibility with the previous removal progress format.
+		- Environmental state is cached per map and per pawn, including protection values, effect timers, pollution hysteresis and worn apparel signatures. Stale effect timers are cleaned periodically so dead or despawned pawns do not accumulate entries.
 		- Optional compatibility setting: prevent vanilla self-equipping from selecting apparel that an enabled Wardrobe Attendant rule is set to remove.
 		- Pending wardrobe jobs are owned by their issuing job and are cleared after successful completion; cancellation and failure retain their short cooldown.
 		- Apparel removal is revalidated immediately before the worker changes the target's equipment. In batch removal jobs, every eligible apparel item is validated separately, so items with an available replacement remain equipped.
@@ -61,7 +68,7 @@
 		- A valid replacement cancels removal of apparel that fails the rule's quality filter, even when its durability remains above the configured threshold.
 		- Optional setting: skip drafted colonists when selecting new Wardrobe Attendant targets. Already active Wardrobe Attendant jobs targeting a drafted colonist are interrupted before equipment is changed.
 		- While removing apparel, the target pawn is held in place for the duration of the removal work, without overriding a player-forced order.
-		- Localized UI through RimWorld translation files.
+		- Localized UI through RimWorld translation files, including English and Russian.
 		- Optional detailed diagnostics for wardrobe job selection, wear validation, full outfit candidate checks and job completion.
 
 		Wardrobe maintenance is performed through a separate Wardrober work type. Hauling must be available to enable Wardrober for a pawn, but can be disabled afterward.
@@ -82,5 +89,6 @@
 		- The first apparel slot is created as an active Full outfit rule.
 		- Second and subsequent apparel slots are created as active Exact item rules without a selected apparel def.
 		- Attempting to activate a duplicate Full outfit or duplicate identical Exact item rule deactivates the new slot and shows a warning.
+		- Updated for RimWorld 1.7 and the Waylith engine.
 	</description>
 </ModMetaData>

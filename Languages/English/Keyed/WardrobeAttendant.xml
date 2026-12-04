@@ -70,6 +70,8 @@
 	<WardrobeAttendant.Slot.AutoEnvironment>Automatically match slot apparel to environmental conditions</WardrobeAttendant.Slot.AutoEnvironment>
 	<WardrobeAttendant.Slot.AutoEnvironmentDesc>Automatically selects apparel for this slot based on adverse map conditions such as vacuum, toxic rain, significant toxic pollution, cold and heat.</WardrobeAttendant.Slot.AutoEnvironmentDesc>
 	<WardrobeAttendant.Summary.AutoEnvironment>Auto environment</WardrobeAttendant.Summary.AutoEnvironment>
+	<WardrobeAttendant.Slot.BlockRemovalInDanger>Forbid removal during dangerous conditions</WardrobeAttendant.Slot.BlockRemovalInDanger>
+	<WardrobeAttendant.Slot.BlockRemovalInDangerDesc>If enabled, apparel will not be removed during dangerous conditions, while a suitable replacement remains available.</WardrobeAttendant.Slot.BlockRemovalInDangerDesc>
 
 	<WardrobeAttendant.Slot.AllowCorpseApparel>Allow corpse-worn apparel</WardrobeAttendant.Slot.AllowCorpseApparel>
 	<WardrobeAttendant.Slot.OnlyCorpseApparel>Use only corpse-worn apparel</WardrobeAttendant.Slot.OnlyCorpseApparel>
