@@ -222,24 +222,6 @@ namespace WardrobeAttendant
             {
                 listing.Gap(4f);
 
-                bool prioritizeArmor = slot.prioritizeArmor;
-
-                listing.CheckboxLabeled(
-                    "WardrobeAttendant.Slot.PrioritizeArmor".Translate(),
-                    ref prioritizeArmor,
-                    "WardrobeAttendant.Slot.PrioritizeArmorDesc".Translate());
-
-                slot.prioritizeArmor = prioritizeArmor;
-
-                bool prioritizeArmorBlunt = slot.prioritizeArmorBlunt;
-
-                listing.CheckboxLabeled(
-                    "WardrobeAttendant.Slot.PrioritizeArmorBlunt".Translate(),
-                    ref prioritizeArmorBlunt,
-                    "WardrobeAttendant.Slot.PrioritizeArmorBluntDesc".Translate());
-
-                slot.prioritizeArmorBlunt = prioritizeArmorBlunt;
-
                 bool prioritizeArmorHeat = slot.prioritizeArmorHeat;
 
                 listing.CheckboxLabeled(
@@ -249,41 +231,53 @@ namespace WardrobeAttendant
 
                 slot.prioritizeArmorHeat = prioritizeArmorHeat;
 
-                bool prioritizeCold = slot.prioritizeCold;
+                bool autoEnvironment = slot.autoEnvironment;
 
                 listing.CheckboxLabeled(
-                    "WardrobeAttendant.Slot.PrioritizeCold".Translate(),
-                    ref prioritizeCold,
-                    "WardrobeAttendant.Slot.PrioritizeColdDesc".Translate());
+                    "WardrobeAttendant.Slot.AutoEnvironment".Translate(),
+                    ref autoEnvironment,
+                    "WardrobeAttendant.Slot.AutoEnvironmentDesc".Translate());
 
-                slot.prioritizeCold = prioritizeCold;
+                slot.autoEnvironment = autoEnvironment;
 
-                bool prioritizeHeat = slot.prioritizeHeat;
+                if (!slot.autoEnvironment)
+                {
+                    bool prioritizeCold = slot.prioritizeCold;
 
-                listing.CheckboxLabeled(
-                    "WardrobeAttendant.Slot.PrioritizeHeat".Translate(),
-                    ref prioritizeHeat,
-                    "WardrobeAttendant.Slot.PrioritizeHeatDesc".Translate());
+                    listing.CheckboxLabeled(
+                        "WardrobeAttendant.Slot.PrioritizeCold".Translate(),
+                        ref prioritizeCold,
+                        "WardrobeAttendant.Slot.PrioritizeColdDesc".Translate());
 
-                slot.prioritizeHeat = prioritizeHeat;
+                    slot.prioritizeCold = prioritizeCold;
 
-                bool prioritizeToxicity = slot.prioritizeToxicity;
+                    bool prioritizeHeat = slot.prioritizeHeat;
 
-                listing.CheckboxLabeled(
-                    "WardrobeAttendant.Slot.PrioritizeToxicity".Translate(),
-                    ref prioritizeToxicity,
-                    "WardrobeAttendant.Slot.PrioritizeToxicityDesc".Translate());
+                    listing.CheckboxLabeled(
+                        "WardrobeAttendant.Slot.PrioritizeHeat".Translate(),
+                        ref prioritizeHeat,
+                        "WardrobeAttendant.Slot.PrioritizeHeatDesc".Translate());
 
-                slot.prioritizeToxicity = prioritizeToxicity;
+                    slot.prioritizeHeat = prioritizeHeat;
 
-                bool prioritizeVacuum = slot.prioritizeVacuum;
+                    bool prioritizeToxicity = slot.prioritizeToxicity;
 
-                listing.CheckboxLabeled(
-                    "WardrobeAttendant.Slot.PrioritizeVacuum".Translate(),
-                    ref prioritizeVacuum,
-                    "WardrobeAttendant.Slot.PrioritizeVacuumDesc".Translate());
+                    listing.CheckboxLabeled(
+                        "WardrobeAttendant.Slot.PrioritizeToxicity".Translate(),
+                        ref prioritizeToxicity,
+                        "WardrobeAttendant.Slot.PrioritizeToxicityDesc".Translate());
 
-                slot.prioritizeVacuum = prioritizeVacuum;
+                    slot.prioritizeToxicity = prioritizeToxicity;
+
+                    bool prioritizeVacuum = slot.prioritizeVacuum;
+
+                    listing.CheckboxLabeled(
+                        "WardrobeAttendant.Slot.PrioritizeVacuum".Translate(),
+                        ref prioritizeVacuum,
+                        "WardrobeAttendant.Slot.PrioritizeVacuumDesc".Translate());
+
+                    slot.prioritizeVacuum = prioritizeVacuum;
+                }
             }
 
             listing.Gap(14f);

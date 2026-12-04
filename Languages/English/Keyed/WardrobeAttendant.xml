@@ -67,6 +67,10 @@
 	<WardrobeAttendant.Slot.PrioritizeVacuum>Vacuum resistance</WardrobeAttendant.Slot.PrioritizeVacuum>
 	<WardrobeAttendant.Slot.PrioritizeVacuumDesc>How much this item improves the wearer's resistance to the negative effects of vacuum.</WardrobeAttendant.Slot.PrioritizeVacuumDesc>
 
+	<WardrobeAttendant.Slot.AutoEnvironment>Automatically match slot apparel to environmental conditions</WardrobeAttendant.Slot.AutoEnvironment>
+	<WardrobeAttendant.Slot.AutoEnvironmentDesc>Automatically selects apparel for this slot based on adverse map conditions such as vacuum, toxic rain, significant toxic pollution, cold and heat.</WardrobeAttendant.Slot.AutoEnvironmentDesc>
+	<WardrobeAttendant.Summary.AutoEnvironment>Auto environment</WardrobeAttendant.Summary.AutoEnvironment>
+
 	<WardrobeAttendant.Slot.AllowCorpseApparel>Allow corpse-worn apparel</WardrobeAttendant.Slot.AllowCorpseApparel>
 	<WardrobeAttendant.Slot.OnlyCorpseApparel>Use only corpse-worn apparel</WardrobeAttendant.Slot.OnlyCorpseApparel>
 

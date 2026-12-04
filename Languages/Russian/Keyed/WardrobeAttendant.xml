@@ -67,6 +67,10 @@
 	<WardrobeAttendant.Slot.PrioritizeVacuum>Устойчивость к вакууму</WardrobeAttendant.Slot.PrioritizeVacuum>
 	<WardrobeAttendant.Slot.PrioritizeVacuumDesc>Насколько эта вещь улучшает устойчивость существа к негативным эффектам вакуума космоса.</WardrobeAttendant.Slot.PrioritizeVacuumDesc>
 
+	<WardrobeAttendant.Slot.AutoEnvironment>Автоматический подбор вещей слота под окружающие условия</WardrobeAttendant.Slot.AutoEnvironment>
+	<WardrobeAttendant.Slot.AutoEnvironmentDesc>Автоматический подбор вещей в этом слоте учитывает неблагоприятные условия на карте, такие как вакуум, токсичные осадки, значительное токсичное загрязнение, холод и жара.</WardrobeAttendant.Slot.AutoEnvironmentDesc>
+	<WardrobeAttendant.Summary.AutoEnvironment>Автоусловия</WardrobeAttendant.Summary.AutoEnvironment>
+
 	<WardrobeAttendant.Slot.AllowCorpseApparel>Разрешить использовать одежду с трупов</WardrobeAttendant.Slot.AllowCorpseApparel>
 	<WardrobeAttendant.Slot.OnlyCorpseApparel>Использовать только одежду с трупов</WardrobeAttendant.Slot.OnlyCorpseApparel>
 

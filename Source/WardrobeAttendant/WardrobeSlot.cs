@@ -38,6 +38,7 @@ namespace WardrobeAttendant
         public bool prioritizeArmorHeat;
         public bool prioritizeToxicity;
         public bool prioritizeVacuum;
+        public bool autoEnvironment = true;
 
         public bool allowCorpseApparel;
         public bool onlyCorpseApparel;
@@ -80,6 +81,7 @@ namespace WardrobeAttendant
             Scribe_Values.Look(ref prioritizeArmorHeat, "prioritizeArmorHeat", false);
             Scribe_Values.Look(ref prioritizeToxicity, "prioritizeToxicity", false);
             Scribe_Values.Look(ref prioritizeVacuum, "prioritizeVacuum", false);
+            Scribe_Values.Look(ref autoEnvironment, "autoEnvironment", true);
 
             Scribe_Values.Look(ref allowCorpseApparel, "allowCorpseApparel", false);
             Scribe_Values.Look(ref onlyCorpseApparel, "onlyCorpseApparel", false);
@@ -172,14 +174,15 @@ namespace WardrobeAttendant
         }
 
         public bool HasProtectionPriorities =>
-            useProtectionPriorities &&
-            (prioritizeCold ||
-             prioritizeHeat ||
-             prioritizeArmor ||
-             prioritizeArmorBlunt ||
-             prioritizeArmorHeat ||
-             prioritizeToxicity ||
-             prioritizeVacuum);
+           useProtectionPriorities &&
+           (autoEnvironment ||
+            prioritizeCold ||
+            prioritizeHeat ||
+            prioritizeArmor ||
+            prioritizeArmorBlunt ||
+            prioritizeArmorHeat ||
+            prioritizeToxicity ||
+            prioritizeVacuum);
 
         public bool AllowsCorpseApparel(Apparel apparel)
         {
@@ -270,12 +273,17 @@ namespace WardrobeAttendant
                 signature |= 1;
             }
 
-            if (prioritizeCold)
+            if (autoEnvironment)
+            {
+                signature |= 256;
+            }
+
+            if (!autoEnvironment && prioritizeCold)
             {
                 signature |= 2;
             }
 
-            if (prioritizeHeat)
+            if (!autoEnvironment && prioritizeHeat)
             {
                 signature |= 4;
             }
@@ -295,12 +303,12 @@ namespace WardrobeAttendant
                 signature |= 128;
             }
 
-            if (prioritizeToxicity)
+            if (!autoEnvironment && prioritizeToxicity)
             {
                 signature |= 16;
             }
 
-            if (prioritizeVacuum)
+            if (!autoEnvironment && prioritizeVacuum)
             {
                 signature |= 32;
             }
@@ -315,7 +323,7 @@ namespace WardrobeAttendant
                 return "WardrobeAttendant.Summary.ProtectionNone".Translate();
             }
 
-            var enabled = new List<string>(7);
+            var enabled = new List<string>(8);
 
             if (prioritizeArmor)
             {
@@ -332,24 +340,31 @@ namespace WardrobeAttendant
                 enabled.Add("WardrobeAttendant.Slot.PrioritizeArmorHeat".Translate());
             }
 
-            if (prioritizeCold)
+            if (autoEnvironment)
             {
-                enabled.Add("WardrobeAttendant.Slot.PrioritizeCold".Translate());
+                enabled.Add("WardrobeAttendant.Summary.AutoEnvironment".Translate());
             }
-            
-            if (prioritizeHeat)
+            else
             {
-                enabled.Add("WardrobeAttendant.Slot.PrioritizeHeat".Translate());
-            }
-            
-            if (prioritizeToxicity)
-            {
-                enabled.Add("WardrobeAttendant.Slot.PrioritizeToxicity".Translate());
-            }
+                if (prioritizeCold)
+                {
+                    enabled.Add("WardrobeAttendant.Slot.PrioritizeCold".Translate());
+                }
 
-            if (prioritizeVacuum)
-            {
-                enabled.Add("WardrobeAttendant.Slot.PrioritizeVacuum".Translate());
+                if (prioritizeHeat)
+                {
+                    enabled.Add("WardrobeAttendant.Slot.PrioritizeHeat".Translate());
+                }
+
+                if (prioritizeToxicity)
+                {
+                    enabled.Add("WardrobeAttendant.Slot.PrioritizeToxicity".Translate());
+                }
+
+                if (prioritizeVacuum)
+                {
+                    enabled.Add("WardrobeAttendant.Slot.PrioritizeVacuum".Translate());
+                }
             }
 
             if (enabled.Count == 0)
