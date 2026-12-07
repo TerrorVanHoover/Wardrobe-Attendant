@@ -31,6 +31,230 @@ namespace WardrobeAttendant
         private static readonly List<long> StaleJobResultKeysScratch =
             new List<long>();
 
+        private static readonly Dictionary<int, int> EnvDebugLogSignature =
+            new Dictionary<int, int>();
+
+        private static readonly Dictionary<int, int> EnvDebugLogTick =
+            new Dictionary<int, int>();
+
+        private static readonly Dictionary<int, int> NoJobDebugLogTick =
+            new Dictionary<int, int>();
+
+        private const int EnvDebugLogIntervalTicks = 2500;
+        private const int NoJobDebugLogIntervalTicks = 600;
+
+        private static string YesNo(bool value)
+        {
+            return value ? "Y" : "N";
+        }
+
+        private static string DescribeSlotSettings(WardrobeSlot slot)
+        {
+            if (slot == null)
+            {
+                return "slot=null";
+            }
+
+            return
+                $"'{slot.slotName}' mode={slot.mode}, " +
+                $"auto={YesNo(slot.autoEnvironment)}, " +
+                $"blockRemovalInDanger={YesNo(slot.blockRemovalInDanger)}, " +
+                $"protection={YesNo(slot.useProtectionPriorities)}, " +
+                $"armor={YesNo(slot.prioritizeArmor)}/" +
+                $"{YesNo(slot.prioritizeArmorBlunt)}/" +
+                $"{YesNo(slot.prioritizeArmorHeat)}, " +
+                $"manual(cold/heat/tox/vac)=" +
+                $"{YesNo(slot.prioritizeCold)}/{YesNo(slot.prioritizeHeat)}/" +
+                $"{YesNo(slot.prioritizeToxicity)}/{YesNo(slot.prioritizeVacuum)}, " +
+                $"threshold={(slot.useDurabilityThreshold ? slot.durabilityThreshold.ToString("0.##") : "off")}, " +
+                $"earlyReplacement={YesNo(slot.allowEarlyReplacement)}, " +
+                $"removeAtThreshold={YesNo(slot.removeAtDurabilityThreshold)}";
+        }
+
+        private static string DescribeScore(
+            Apparel apparel,
+            WardrobeSlot slot,
+            WardrobeEnvironmentContext env)
+        {
+            if (apparel == null || slot == null)
+            {
+                return "n/a";
+            }
+
+            float total = GetScore(apparel, slot, env);
+
+            if (!slot.HasProtectionPriorities)
+            {
+                return total.ToString("0.##") + " (default scoring)";
+            }
+
+            var parts = new List<string>
+            {
+                "cond=" + (GetCondition(apparel) * 10f).ToString("0.##")
+            };
+
+            if (slot.prioritizeArmor)
+            {
+                parts.Add("sharp=" +
+                    (apparel.GetStatValue(StatDefOf.ArmorRating_Sharp) * 100f).ToString("0.##"));
+            }
+
+            if (slot.prioritizeArmorBlunt)
+            {
+                parts.Add("blunt=" +
+                    (apparel.GetStatValue(StatDefOf.ArmorRating_Blunt) * 100f).ToString("0.##"));
+            }
+
+            if (slot.prioritizeArmorHeat)
+            {
+                parts.Add("armorHeat=" +
+                    (apparel.GetStatValue(StatDefOf.ArmorRating_Heat) * 100f).ToString("0.##"));
+            }
+
+            if (slot.autoEnvironment && env != null)
+            {
+                float coldW = 10f + (env.ColdHazard ? 500f : 0f) + (env.ColdEffect ? 200f : 0f);
+                float heatW = 10f + (env.HeatHazard ? 500f : 0f) + (env.HeatEffect ? 200f : 0f);
+                float toxW = 10f + (env.ToxicityHazard ? 800f : 0f) + (env.ToxicityEffect ? 200f : 0f);
+                float vacW = 10f + (env.VacuumHazard ? 1000f : 0f) + (env.VacuumEffect ? 500f : 0f);
+
+                float cold = Mathf.Clamp01(
+                    GetColdInsulationBenefit(apparel) / 100f) * coldW;
+                float heat = Mathf.Clamp01(
+                    apparel.GetStatValue(StatDefOf.Insulation_Heat) / 100f) * heatW;
+                float tox = Mathf.Clamp01(
+                    GetEquippedStatOffset(apparel, StatDefOf.ToxicEnvironmentResistance)) * toxW;
+                float vac = Mathf.Clamp01(
+                    GetEquippedStatOffset(apparel, StatDefOf.VacuumResistance)) * vacW;
+
+                parts.Add($"cold={cold:0.##}(w{coldW:0})");
+                parts.Add($"heat={heat:0.##}(w{heatW:0})");
+                parts.Add($"tox={tox:0.##}(w{toxW:0})");
+                parts.Add($"vac={vac:0.##}(w{vacW:0})");
+            }
+            else
+            {
+                if (slot.prioritizeCold)
+                {
+                    parts.Add("cold=" + (Mathf.Clamp01(
+                        GetColdInsulationBenefit(apparel) / 100f) * 100f).ToString("0.##"));
+                }
+
+                if (slot.prioritizeHeat)
+                {
+                    parts.Add("heat=" + (Mathf.Clamp01(
+                        apparel.GetStatValue(StatDefOf.Insulation_Heat) / 100f) * 100f).ToString("0.##"));
+                }
+
+                if (slot.prioritizeToxicity)
+                {
+                    parts.Add("tox=" + (Mathf.Clamp01(GetEquippedStatOffset(
+                        apparel, StatDefOf.ToxicEnvironmentResistance)) * 400f).ToString("0.##"));
+                }
+
+                if (slot.prioritizeVacuum)
+                {
+                    parts.Add("vac=" + (Mathf.Clamp01(GetEquippedStatOffset(
+                        apparel, StatDefOf.VacuumResistance)) * 500f).ToString("0.##"));
+                }
+            }
+
+            return total.ToString("0.##") + " [" + string.Join(", ", parts) + "]";
+        }
+
+        private static void LogEnvironmentDebug(
+            Pawn target,
+            WardrobeEnvironmentContext env,
+            List<WardrobeSlot> slots)
+        {
+            if (!WardrobeModSettingsExtensions.DebugLoggingEnabled ||
+                target == null ||
+                env == null)
+            {
+                return;
+            }
+
+            int id = target.thingIDNumber;
+
+            if (EnvDebugLogSignature.TryGetValue(id, out int lastSignature) &&
+                lastSignature == env.Signature &&
+                EnvDebugLogTick.TryGetValue(id, out int lastTick) &&
+                env.Tick - lastTick < EnvDebugLogIntervalTicks)
+            {
+                return;
+            }
+
+            EnvDebugLogSignature[id] = env.Signature;
+            EnvDebugLogTick[id] = env.Tick;
+
+            float coldDeficit = env.ComfortMin - env.OutdoorTemp;
+            float heatDeficit = env.OutdoorTemp - env.ComfortMax;
+
+            var modes = new List<string>();
+
+            if (slots != null)
+            {
+                for (int i = 0; i < slots.Count; i++)
+                {
+                    WardrobeSlot slot = slots[i];
+
+                    if (slot == null || !slot.enabled)
+                    {
+                        continue;
+                    }
+
+                    modes.Add($"'{slot.slotName}'={GetMaintenanceMode(slot, env)}");
+                }
+            }
+
+            Log.Message(
+                $"[Wardrobe][Env] {target.LabelShortCap} tick={env.Tick} " +
+                $"day={GenDate.DaysPassed} hour={GenLocalDate.HourInteger(target.Map)}\n" +
+                $"  temp: outdoor={env.OutdoorTemp:0.0}, comfort=[{env.ComfortMin:0.0}..{env.ComfortMax:0.0}], " +
+                $"coldDeficit={coldDeficit:0.0}, heatDeficit={heatDeficit:0.0}\n" +
+                $"  danger: vacuum={YesNo(env.VacuumDanger)}, toxic={YesNo(env.ToxicDanger)} " +
+                $"(fallout={YesNo(env.ToxicFallout)}, rain={YesNo(env.ToxicRain)}, pollution={env.PollutionPercent:P0})\n" +
+                $"  effect: cold={YesNo(env.ColdEffect)}, heat={YesNo(env.HeatEffect)}, " +
+                $"tox={YesNo(env.ToxicityEffect)}, vac={YesNo(env.VacuumEffect)}, " +
+                $"temperatureEffect={YesNo(env.TemperatureEffectActive)}\n" +
+                $"  protection: cold={YesNo(env.ColdHazard)}, heat={YesNo(env.HeatHazard)}, " +
+                $"tox={YesNo(env.ToxicityHazard)}, vac={YesNo(env.VacuumHazard)}\n" +
+                $"  resistance: tox={env.ToxicResistance:0.##}, vac={env.VacuumResistance:0.##}\n" +
+                $"  maintenance: {(modes.Count > 0 ? string.Join(", ", modes) : "no enabled slots")}");
+        }
+
+        private static void LogNoJobDebug(
+            Pawn target,
+            WardrobeEnvironmentContext env,
+            List<WardrobeSlot> slots,
+            int candidateSlots)
+        {
+            if (!WardrobeModSettingsExtensions.DebugLoggingEnabled ||
+                target == null)
+            {
+                return;
+            }
+
+            int now = Find.TickManager?.TicksGame ?? 0;
+            int id = target.thingIDNumber;
+
+            if (NoJobDebugLogTick.TryGetValue(id, out int lastTick) &&
+                now - lastTick < NoJobDebugLogIntervalTicks)
+            {
+                return;
+            }
+
+            NoJobDebugLogTick[id] = now;
+
+            Log.Message(
+                $"[Wardrobe] No job for {target.LabelShortCap}: " +
+                $"enabledSlots={candidateSlots}, " +
+                $"worn={target.apparel?.WornApparel?.Count ?? 0}, " +
+                $"protectionCold={YesNo(env?.ColdHazard == true)}, " +
+                $"protectionHeat={YesNo(env?.HeatHazard == true)}. " +
+                "Details are in the candidate rejection messages above.");
+        }
+
         private static readonly List<int> StaleEffectTimerKeysScratch =
             new List<int>();
 
@@ -557,6 +781,9 @@ namespace WardrobeAttendant
             HeatEffectOffTick.Clear();
             ToxicEffectOffTick.Clear();
             VacuumEffectOffTick.Clear();
+            EnvDebugLogSignature.Clear();
+            EnvDebugLogTick.Clear();
+            NoJobDebugLogTick.Clear();
 
             WardrobeDisplacedApparelTracker.ClearRecentlyDisplacedApparel();
         }
@@ -661,6 +888,7 @@ namespace WardrobeAttendant
             var policy = target.outfits?.CurrentApparelPolicy;
             var protectedExactDefs = GetProtectedExactDefs(target);
             WardrobeEnvironmentContext env = GetEnvironmentContext(target);
+            LogEnvironmentDebug(target, env, slots);
             var availableExactDefs = GetAvailableExactDefs(
                 target,
                 worker,
@@ -825,6 +1053,21 @@ namespace WardrobeAttendant
                     LogWearJob(target, slot, job);
                     return job;
                 }
+            }
+
+            if (WardrobeModSettingsExtensions.DebugLoggingEnabled)
+            {
+                int enabledSlots = 0;
+
+                for (int i = 0; i < slots.Count; i++)
+                {
+                    if (slots[i] != null && slots[i].enabled)
+                    {
+                        enabledSlots++;
+                    }
+                }
+
+                LogNoJobDebug(target, env, slots, enabledSlots);
             }
 
             return null;
@@ -1093,6 +1336,9 @@ namespace WardrobeAttendant
                     slot.blockRemovalInDanger &&
                     HasActiveMaintenance(slot, env))
                 {
+                    LogDebug(
+                        $"Removal of {worn.def.defName} suppressed for {target.LabelShortCap}: " +
+                        $"maintenance={GetMaintenanceMode(slot, env)}, blockRemovalInDanger=Y.");
                     continue;
                 }
 
@@ -1188,7 +1434,7 @@ namespace WardrobeAttendant
         }
 
         private static bool UpdateHazardWithOffDelay(
-            Dictionary<int, int> offTicks,
+            Dictionary<int, int> lastActiveTicks,
             int pawnId,
             bool active,
             int delayTicks,
@@ -1196,19 +1442,18 @@ namespace WardrobeAttendant
         {
             if (active)
             {
-                offTicks.Remove(pawnId);
+                lastActiveTicks[pawnId] = now;
                 return true;
             }
 
-            if (!offTicks.TryGetValue(pawnId, out int offTick))
+            if (!lastActiveTicks.TryGetValue(pawnId, out int lastActiveTick))
             {
-                offTicks[pawnId] = now;
                 return false;
             }
 
-            if (now - offTick >= delayTicks)
+            if (now - lastActiveTick >= delayTicks)
             {
-                offTicks.Remove(pawnId);
+                lastActiveTicks.Remove(pawnId);
                 return false;
             }
 
@@ -1582,13 +1827,13 @@ namespace WardrobeAttendant
                     continue;
                 }
 
-                projectedMin -= worn.GetStatValue(StatDefOf.Insulation_Cold);
+                projectedMin += GetColdInsulationBenefit(worn);
                 projectedMax -= worn.GetStatValue(StatDefOf.Insulation_Heat);
             }
 
             if (!candidateAlreadyWorn)
             {
-                projectedMin += candidate.GetStatValue(StatDefOf.Insulation_Cold);
+                projectedMin -= GetColdInsulationBenefit(candidate);
                 projectedMax += candidate.GetStatValue(StatDefOf.Insulation_Heat);
             }
 
@@ -2531,8 +2776,8 @@ namespace WardrobeAttendant
                 Log.Message(
                     $"[Wardrobe] Full outfit scan: " +
                     $"target={target.LabelShortCap}, " +
-                    $"slot={slot.slotName}, " +
-                    $"candidates={candidates.Count}");
+                    $"candidates={candidates.Count}\n" +
+                    $"  slot: {DescribeSlotSettings(slot)}");
             }
 
             if (candidates.Count == 0)
@@ -2557,6 +2802,14 @@ namespace WardrobeAttendant
                     env))
                 {
                     continue;
+                }
+
+                if (WardrobeModSettingsExtensions.DebugLoggingEnabled)
+                {
+                    Log.Message(
+                        $"[Wardrobe] Candidate OK: {candidate.def.defName}, " +
+                        $"score={DescribeScore(candidate, slot, env)}, " +
+                        $"maintenance={GetMaintenanceMode(slot, env)}");
                 }
 
                 if (best == null ||
@@ -3399,7 +3652,7 @@ namespace WardrobeAttendant
                 }
 
                 score += Mathf.Clamp01(
-                    -apparel.GetStatValue(StatDefOf.Insulation_Cold) / 100f) * coldWeight;
+                    GetColdInsulationBenefit(apparel) / 100f) * coldWeight;
 
                 score += Mathf.Clamp01(
                     apparel.GetStatValue(StatDefOf.Insulation_Heat) / 100f) * heatWeight;
@@ -3445,7 +3698,7 @@ namespace WardrobeAttendant
                 if (slot.prioritizeCold)
                 {
                     score += Mathf.Clamp01(
-                        -apparel.GetStatValue(StatDefOf.Insulation_Cold) / 100f) * 100f;
+                        GetColdInsulationBenefit(apparel) / 100f) * 100f;
                 }
 
                 if (slot.prioritizeHeat)
@@ -3475,6 +3728,16 @@ namespace WardrobeAttendant
 
             ApparelScoreCache[cacheKey] = score;
             return score;
+        }
+
+        private static float GetColdInsulationBenefit(Apparel apparel)
+        {
+            if (apparel == null)
+            {
+                return 0f;
+            }
+
+            return Mathf.Abs(apparel.GetStatValue(StatDefOf.Insulation_Cold));
         }
 
         private static float GetEquippedStatOffset(
@@ -3638,10 +3901,70 @@ namespace WardrobeAttendant
                 return;
             }
 
-            Log.Message(
+            Apparel candidate = job.targetB.Thing as Apparel;
+            WardrobeEnvironmentContext env = GetEnvironmentContext(target);
+
+            var sb = new System.Text.StringBuilder();
+
+            sb.Append(
                 $"[Wardrobe] Job created for {target.LabelShortCap}: " +
                 $"slot={slot.slotName}, mode={slot.mode}, " +
-                $"apparel={(job.targetB.Thing != null ? job.targetB.Thing.def.defName : "none")}");
+                $"apparel={(candidate != null ? candidate.def.defName : "none")}");
+
+            sb.Append("\n  slot: ").Append(DescribeSlotSettings(slot));
+
+            if (candidate != null)
+            {
+                List<Apparel> worn = target.apparel?.WornApparel;
+
+                sb.Append("\n  selected score: ")
+                    .Append(DescribeScore(candidate, slot, env));
+
+                sb.Append("\n  maintenance: mode=")
+                    .Append(GetMaintenanceMode(slot, env))
+                    .Append(", passes=")
+                    .Append(YesNo(PassesAutoEnvironmentCandidateFilter(
+                        target, slot, candidate, worn, env)));
+
+                bool anyReplaced = false;
+
+                if (worn != null && target.RaceProps?.body != null)
+                {
+                    for (int i = 0; i < worn.Count; i++)
+                    {
+                        Apparel other = worn[i];
+
+                        if (other == null ||
+                            other.Destroyed ||
+                            other.def == null ||
+                            ApparelUtility.CanWearTogether(
+                                candidate.def,
+                                other.def,
+                                target.RaceProps.body))
+                        {
+                            continue;
+                        }
+
+                        anyReplaced = true;
+
+                        sb.Append("\n  replaces: ")
+                            .Append(other.def.defName)
+                            .Append(" score=")
+                            .Append(DescribeScore(other, slot, env))
+                            .Append(", condition=")
+                            .Append(GetCondition(other).ToString("0.##"))
+                            .Append(", locked=")
+                            .Append(YesNo(IsApparelLocked(target, other)));
+                    }
+                }
+
+                if (!anyReplaced)
+                {
+                    sb.Append("\n  replaces: none (free slot)");
+                }
+            }
+
+            Log.Message(sb.ToString());
         }
 
         private static void LogDebug(string message)

@@ -222,6 +222,24 @@ namespace WardrobeAttendant
             {
                 listing.Gap(4f);
 
+                bool prioritizeArmor = slot.prioritizeArmor;
+
+                listing.CheckboxLabeled(
+                    "WardrobeAttendant.Slot.PrioritizeArmor".Translate(),
+                    ref prioritizeArmor,
+                    "WardrobeAttendant.Slot.PrioritizeArmorDesc".Translate());
+
+                slot.prioritizeArmor = prioritizeArmor;
+
+                bool prioritizeArmorBlunt = slot.prioritizeArmorBlunt;
+
+                listing.CheckboxLabeled(
+                    "WardrobeAttendant.Slot.PrioritizeArmorBlunt".Translate(),
+                    ref prioritizeArmorBlunt,
+                    "WardrobeAttendant.Slot.PrioritizeArmorBluntDesc".Translate());
+
+                slot.prioritizeArmorBlunt = prioritizeArmorBlunt;
+
                 bool prioritizeArmorHeat = slot.prioritizeArmorHeat;
 
                 listing.CheckboxLabeled(
