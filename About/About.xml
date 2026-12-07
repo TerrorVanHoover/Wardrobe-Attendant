@@ -69,7 +69,7 @@
 		- Optional setting: skip drafted colonists when selecting new Wardrobe Attendant targets. Already active Wardrobe Attendant jobs targeting a drafted colonist are interrupted before equipment is changed.
 		- While removing apparel, the target pawn is held in place for the duration of the removal work, without overriding a player-forced order.
 		- Localized UI through RimWorld translation files, including English and Russian.
-		- Optional detailed diagnostics for wardrobe job selection, wear validation, full outfit candidate checks and job completion.
+		- Optional detailed diagnostics for wardrobe job selection, wear validation, full outfit candidate checks and job completion. When enabled, the log also shows the target pawn's environment state (outdoor temperature, comfortable range, dangers, effects, active protection and maintenance mode), the slot settings in use, a per-component score breakdown for each candidate and the selected apparel, the apparel it replaces, and reasons for suppressed removal or missing jobs.
 
 		Wardrobe maintenance is performed through a separate Wardrober work type. Hauling must be available to enable Wardrober for a pawn, but can be disabled afterward.
 		- Wardrober can be enabled or disabled separately from Hauling.
